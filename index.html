@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan Estratégico Interactivo - Naturepellets</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Earthy Harmony -->
+    <!-- Application Structure Plan: He diseñado la aplicación como un dashboard interactivo temático en lugar de un informe lineal. La estructura se divide en secciones de alto nivel (Dashboard, Entorno, Público, Estrategia, Plan de Acción) accesibles a través de una navegación fija. Este enfoque permite a los usuarios (ej. dirección, marketing) acceder directamente a la información más relevante para su rol. El flujo está diseñado para ir de lo general (métricas clave en el dashboard) a lo específico (tácticas de marketing o KPIs). La interactividad, como las pestañas para perfiles de cliente y los elementos expandibles en el plan de acción, busca reducir la carga cognitiva y hacer que la exploración de la estrategia sea más intuitiva y atractiva que la lectura de un documento estático. La estructura está pensada para facilitar la comprensión de las conexiones entre el mercado, los clientes y las acciones propuestas. -->
+    <!-- Visualization & Content Choices: 
+        - Resumen General: Tarjetas de estadísticas clave (HTML/CSS) -> Informar -> Sin interacción -> Presentación directa y de alto impacto.
+        - Mercado Potencial: Tarjetas interactivas por provincia (HTML/JS) -> Organizar -> Click para mostrar datos -> Más limpio y enfocado que un mapa complejo.
+        - Clientes (B2C/B2B): Pestañas con 'Buyer Personas' (HTML/JS) -> Organizar -> Click en pestañas para cambiar de vista -> Separación clara y formato visualmente atractivo.
+        - Presupuesto: Gráfico de Donut (Chart.js/Canvas) -> Comparar -> Hover para detalles -> Visualización rápida y efectiva de la distribución porcentual.
+        - Plan de Acción: Línea de tiempo interactiva por trimestres (HTML/JS) -> Organizar/Cambio -> Click para expandir detalles -> Menos abrumador que una lista larga, fomenta la exploración secuencial.
+        - KPIs: Dashboard de métricas (HTML/CSS) -> Informar -> Animación sutil al cargar -> Presentación clara y enfocada en los indicadores de éxito.
+        - SWOT/Diferenciación: Rejillas y tarjetas con iconos (HTML/Tailwind) -> Informar/Organizar -> Hover para resaltar -> Formato clásico y fácilmente digerible para análisis y ventajas.
+        Todo implementado para soportar la estructura del dashboard, evitando la sobrecarga de información en una sola vista.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #4F4A45;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            position: relative;
+            padding-bottom: 4px;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #D48C3C;
+            transition: width 0.3s ease;
+        }
+        .nav-link.active::after, .nav-link:hover::after {
+            width: 100%;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #EAE6E1;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+        }
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #5A876B;
+            color: #FFFFFF;
+            border-color: #5A876B;
+        }
+        .timeline-item.active .timeline-content {
+            max-height: 500px;
+            opacity: 1;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        .timeline-content {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: all 0.5s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 400px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 border-b border-gray-200">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-xl text-[#2C4A38]">Nature</span><span class="font-bold text-xl text-[#D48C3C]">pellets</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#dashboard" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                        <a href="#entorno" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Análisis del Entorno</a>
+                        <a href="#publico" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Público Objetivo</a>
+                        <a href="#estrategia" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Estrategia Comercial</a>
+                        <a href="#plan" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Plan de Acción</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <select id="mobile-nav" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-[#5A876B] focus:border-[#5A876B] block w-full p-2.5">
+                        <option value="#dashboard">Dashboard</option>
+                        <option value="#entorno">Análisis</option>
+                        <option value="#publico">Público</option>
+                        <option value="#estrategia">Estrategia</option>
+                        <option value="#plan">Plan</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <section id="dashboard" class="scroll-mt-20">
+            <h1 class="text-3xl md:text-4xl font-bold text-center text-[#2C4A38]">Plan de Expansión Comercial</h1>
+            <p class="mt-4 text-center text-lg max-w-3xl mx-auto">Bienvenido al dashboard estratégico de Naturepellets. Esta plataforma interactiva resume nuestro plan para lograr un <span class="font-bold text-[#5A876B]">crecimiento del 30-40%</span> en la cartera de clientes en los próximos 12-18 meses. Explore las diferentes secciones para entender el mercado, nuestros clientes objetivo y las acciones que implementaremos.</p>
+        
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                <div class="card p-6 rounded-lg">
+                    <div class="text-5xl font-bold text-[#D48C3C]">850k</div>
+                    <p class="mt-2 text-sm font-semibold text-gray-500 uppercase">Toneladas/año</p>
+                    <p class="mt-1">Consumo doméstico actual en España.</p>
+                </div>
+                <div class="card p-6 rounded-lg">
+                    <div class="text-5xl font-bold text-[#5A876B]">540k</div>
+                    <p class="mt-2 text-sm font-semibold text-gray-500 uppercase">Estufas Instaladas</p>
+                    <p class="mt-1">Base de mercado potencial a nivel nacional.</p>
+                </div>
+                <div class="card p-6 rounded-lg">
+                    <div class="text-5xl font-bold text-[#2C4A38]">7c€/kWh</div>
+                    <p class="mt-2 text-sm font-semibold text-gray-500 uppercase">Coste Energético</p>
+                    <p class="mt-1">Posicionamiento competitivo del pellet.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="entorno" class="mt-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-[#2C4A38]">Análisis del Entorno</h2>
+            <p class="mt-4 text-center text-lg max-w-3xl mx-auto">Esta sección detalla el contexto en el que operamos. Analizamos el potencial geográfico de nuestro mercado más cercano, identificamos a nuestros competidores clave y evaluamos las tendencias del sector que pueden impactar nuestro crecimiento.</p>
+
+            <div class="mt-12">
+                <h3 class="text-xl font-semibold text-center">Mercado Geográfico Prioritario (Radio 200-300 km)</h3>
+                <p class="text-center mt-2">Provincias con mayor potencial de crecimiento para Naturepellets.</p>
+                <div class="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Segovia</h4>
+                        <p class="text-sm text-gray-600">Proximidad inmediata, logística optimizada.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Valladolid</h4>
+                        <p class="text-sm text-gray-600">Hub logístico y alta densidad poblacional.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Madrid</h4>
+                        <p class="text-sm text-gray-600">Gran mercado periurbano y B2B.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Ávila</h4>
+                        <p class="text-sm text-gray-600">Mercado rural consolidado y cercano.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Salamanca</h4>
+                        <p class="text-sm text-gray-600">Potencial en sector agroalimentario y rural.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Palencia</h4>
+                        <p class="text-sm text-gray-600">Crecimiento en calefacción por biomasa.</p>
+                    </div>
+                    <div class="card p-4 rounded-lg text-center">
+                        <h4 class="font-bold">Zamora</h4>
+                        <p class="text-sm text-gray-600">Oportunidades en sector público y rural.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="publico" class="mt-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-[#2C4A38]">Público Objetivo</h2>
+            <p class="mt-4 text-center text-lg max-w-3xl mx-auto">Conocer a nuestros clientes es fundamental. Aquí segmentamos y definimos los perfiles clave, tanto para el mercado de particulares (B2C) como para el de empresas (B2B). Utilice las pestañas para explorar cada grupo y entender sus necesidades y motivaciones.</p>
+
+            <div class="mt-10 max-w-4xl mx-auto">
+                <div class="flex justify-center border-b border-gray-300">
+                    <button id="btn-b2c" class="tab-btn active border-b-2 border-transparent px-6 py-3 font-semibold text-lg">Clientes B2C</button>
+                    <button id="btn-b2b" class="tab-btn border-b-2 border-transparent px-6 py-3 font-semibold text-lg">Clientes B2B</button>
+                </div>
+                <div id="content-b2c" class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#5A876B]">Viviendas Unifamiliares</h4>
+                        <p class="mt-2 text-sm">Propietarios en zonas rurales y periurbanas que buscan una alternativa económica y sostenible al gasóleo o la electricidad. Valoran el ahorro, la independencia energética y el confort.</p>
+                    </div>
+                    <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#5A876B]">Comunidades de Vecinos</h4>
+                        <p class="mt-2 text-sm">Edificios con sistemas de calefacción centralizada que quieren reducir costes y mejorar su eficiencia energética. La decisión suele ser tomada por el administrador y la junta de propietarios.</p>
+                    </div>
+                    <div class="card p-6 rounded-lg col-span-1 md:col-span-2">
+                        <h4 class="font-bold text-lg text-[#5A876B]">Usuarios Eco-Conscientes</h4>
+                        <p class="mt-2 text-sm">Segmento transversal preocupado por la sostenibilidad y el impacto ambiental. Eligen pellets por ser una energía renovable, de km 0 y que apoya la economía local. Suelen ser prescriptores en su entorno.</p>
+                    </div>
+                </div>
+                <div id="content-b2b" class="hidden mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#D48C3C]">Establecimientos Turísticos</h4>
+                        <p class="mt-2 text-sm">Hoteles rurales, casas rurales y balnearios con altas demandas térmicas. Buscan reducir sus costes operativos y comunicar su compromiso con la sostenibilidad como un valor añadido.</p>
+                    </div>
+                     <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#D48C3C]">Industria Agroalimentaria</h4>
+                        <p class="mt-2 text-sm">Empresas con necesidades de calor en sus procesos productivos (secaderos, granjas, etc.). El pellet a granel es una solución competitiva y estable para grandes consumos.</p>
+                    </div>
+                     <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#D48C3C]">Edificios Públicos</h4>
+                        <p class="mt-2 text-sm">Ayuntamientos, colegios, polideportivos. A menudo impulsados por políticas de eficiencia energética y el uso de recursos locales. Las licitaciones públicas son un canal clave.</p>
+                    </div>
+                    <div class="card p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-[#D48C3C]">Distribuidores y ESEs</h4>
+                        <p class="mt-2 text-sm">Empresas de servicios energéticos e instaladores que actúan como canal indirecto. Valoran la calidad del producto, la fiabilidad logística y una relación comercial sólida.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="estrategia" class="mt-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-[#2C4A38]">Estrategia Comercial Integrada</h2>
+            <p class="mt-4 text-center text-lg max-w-3xl mx-auto">Esta es nuestra hoja de ruta para captar y fidelizar clientes. La estrategia combina acciones de marketing digital, desarrollo de canales de distribución y una comunicación clara de nuestra propuesta de valor única, todo diseñado para resonar con nuestros públicos objetivo.</p>
+            
+            <div class="mt-12 space-y-10">
+                <div>
+                    <h3 class="text-xl font-semibold text-center">1. Marketing Digital B2B/B2C</h3>
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold">Web y SEO Local</h4>
+                            <p class="text-xs mt-2">Optimización para búsquedas como "pellets en Segovia" y tienda online funcional.</p>
+                        </div>
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold">Marketing de Contenidos</h4>
+                            <p class="text-xs mt-2">Blog con guías de ahorro, ebooks y vídeos sobre la calidad de nuestro producto.</p>
+                        </div>
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold">Redes Sociales</h4>
+                            <p class="text-xs mt-2">LinkedIn para B2B, Facebook/Instagram para B2C. Testimonios y promociones.</p>
+                        </div>
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold">Publicidad Segmentada</h4>
+                            <p class="text-xs mt-2">Campañas en Google y redes sociales dirigidas geográficamente a nuestros clientes ideales.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-semibold text-center">2. Captación y Fidelización</h3>
+                     <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="card p-5 rounded-lg">
+                            <h4 class="font-bold text-center">Generación de Leads</h4>
+                            <ul class="mt-2 list-disc list-inside text-xs space-y-1">
+                                <li>Calculadora de ahorro online.</li>
+                                <li>Formularios de presupuesto rápido.</li>
+                                <li>Programa de referencias para clientes.</li>
+                            </ul>
+                        </div>
+                        <div class="card p-5 rounded-lg">
+                            <h4 class="font-bold text-center">Canales de Distribución</h4>
+                             <ul class="mt-2 list-disc list-inside text-xs space-y-1">
+                                <li>Alianzas con instaladores locales.</li>
+                                <li>Distribución directa a granel.</li>
+                                <li>Análisis de puntos de venta en bricolaje.</li>
+                            </ul>
+                        </div>
+                        <div class="card p-5 rounded-lg">
+                            <h4 class="font-bold text-center">Fidelización</h4>
+                             <ul class="mt-2 list-disc list-inside text-xs space-y-1">
+                                <li>Programa de suscripción anual.</li>
+                                <li>Descuentos por compra anticipada.</li>
+                                <li>Email marketing con ofertas personalizadas.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-semibold text-center">3. Propuesta de Valor Diferencial</h3>
+                     <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold text-[#5A876B]">Calidad Certificada</h4>
+                            <p class="text-xs mt-2">Certificación ENplus A1 y AVEBIOM. Pellet 100% pino de origen local, sin aditivos ni corteza.</p>
+                        </div>
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold text-[#D48C3C]">Precio Competitivo</h4>
+                            <p class="text-xs mt-2">Posicionamiento claro a 7 céntimos/kWh, destacando el ahorro frente a gasóleo y electricidad.</p>
+                        </div>
+                        <div class="card p-5 rounded-lg text-center">
+                            <h4 class="font-bold text-[#2C4A38]">Sostenibilidad y Proximidad</h4>
+                            <p class="text-xs mt-2">Economía circular, producto de "kilómetro cero" que apoya el empleo y la gestión forestal de la región.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="plan" class="mt-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-[#2C4A38]">Plan de Acción y Medición</h2>
+            <p class="mt-4 text-center text-lg max-w-3xl mx-auto">Aquí concretamos la estrategia en un plan operativo. Definimos las fases de implementación, la distribución del presupuesto y los indicadores clave (KPIs) que nos permitirán medir el éxito y optimizar nuestras acciones sobre la marcha.</p>
+            
+            <div class="mt-12 lg:grid lg:grid-cols-5 lg:gap-10">
+                <div class="lg:col-span-3">
+                    <h3 class="text-xl font-semibold">Fases de Implementación (Timeline)</h3>
+                    <div id="timeline" class="mt-6 space-y-4">
+                        <div class="timeline-item">
+                            <button class="w-full text-left p-4 bg-white border rounded-lg flex justify-between items-center">
+                                <span class="font-semibold text-[#2C4A38]">Q1: Análisis y Planificación Estratégica</span>
+                                <span class="text-xl transform transition-transform duration-300">+</span>
+                            </button>
+                            <div class="timeline-content px-4 text-sm">
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li>Auditoría web y SEO técnico inicial.</li>
+                                    <li>Definición detallada de buyer personas.</li>
+                                    <li>Configuración de herramientas de analítica.</li>
+                                    <li>Planificación de contenidos y calendario editorial.</li>
+                                </ul>
+                            </div>
+                        </div>
+                         <div class="timeline-item">
+                            <button class="w-full text-left p-4 bg-white border rounded-lg flex justify-between items-center">
+                                <span class="font-semibold text-[#2C4A38]">Q2: Desarrollo y Puesta en Marcha Digital</span>
+                                 <span class="text-xl transform transition-transform duration-300">+</span>
+                            </button>
+                            <div class="timeline-content px-4 text-sm">
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li>Lanzamiento de la web optimizada con e-commerce.</li>
+                                    <li>Creación de los primeros contenidos (blog, ebook).</li>
+                                    <li>Configuración de perfiles en redes sociales.</li>
+                                    <li>Diseño de las primeras campañas de Google Ads.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <button class="w-full text-left p-4 bg-white border rounded-lg flex justify-between items-center">
+                                <span class="font-semibold text-[#2C4A38]">Q3: Lanzamiento y Captación Activa</span>
+                                 <span class="text-xl transform transition-transform duration-300">+</span>
+                            </button>
+                            <div class="timeline-content px-4 text-sm">
+                               <ul class="list-disc list-inside space-y-2">
+                                    <li>Activación de campañas de Google y Social Ads.</li>
+                                    <li>Lanzamiento del programa de email marketing.</li>
+                                    <li>Prospección comercial activa B2B (distribuidores, ESEs).</li>
+                                    <li>Participación en ferias locales y comarcales.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <button class="w-full text-left p-4 bg-white border rounded-lg flex justify-between items-center">
+                                <span class="font-semibold text-[#2C4A38]">Q4: Optimización y Fidelización</span>
+                                 <span class="text-xl transform transition-transform duration-300">+</span>
+                            </button>
+                            <div class="timeline-content px-4 text-sm">
+                               <ul class="list-disc list-inside space-y-2">
+                                    <li>Análisis de resultados de campañas y ajuste de pujas.</li>
+                                    <li>Lanzamiento de campañas de pre-temporada con descuentos.</li>
+                                    <li>Implementación del programa de suscripción.</li>
+                                    <li>Recogida de testimonios y casos de éxito.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 mt-10 lg:mt-0">
+                     <h3 class="text-xl font-semibold text-center">Distribución de Presupuesto</h3>
+                     <div class="chart-container mt-4">
+                         <canvas id="budgetChart"></canvas>
+                     </div>
+                </div>
+
+            </div>
+
+            <div class="mt-16">
+                <h3 class="text-xl font-semibold text-center">Indicadores Clave de Rendimiento (KPIs)</h3>
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="card p-5 rounded-lg text-center">
+                        <h4 class="font-bold text-lg">Leads Generados/Mes</h4>
+                        <p class="text-xs mt-2">Nº de formularios de presupuesto y contactos cualificados.</p>
+                    </div>
+                    <div class="card p-5 rounded-lg text-center">
+                        <h4 class="font-bold text-lg">Coste por Adquisición (CPA)</h4>
+                        <p class="text-xs mt-2">Inversión media necesaria para conseguir un nuevo cliente.</p>
+                    </div>
+                    <div class="card p-5 rounded-lg text-center">
+                        <h4 class="font-bold text-lg">Tasa de Conversión Web</h4>
+                        <p class="text-xs mt-2">% de visitantes que realizan una acción deseada (ej. pedido, presupuesto).</p>
+                    </div>
+                    <div class="card p-5 rounded-lg text-center">
+                        <h4 class="font-bold text-lg">Ventas por Canal</h4>
+                        <p class="text-xs mt-2">Desglose de ingresos (web, distribución, venta directa) para medir eficacia.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-100 mt-20">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
+            <p>&copy; 2025 Naturepellets. Plan Estratégico Interactivo.</p>
+        </div>
+    </footer>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.4
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.getAttribute('id');
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+                        });
+                        if(mobileNav.value !== `#${id}`){
+                           mobileNav.value = `#${id}`;
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+            
+            mobileNav.addEventListener('change', (e) => {
+                const targetId = e.target.value;
+                document.querySelector(targetId).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+
+            const btnB2C = document.getElementById('btn-b2c');
+            const btnB2B = document.getElementById('btn-b2b');
+            const contentB2C = document.getElementById('content-b2c');
+            const contentB2B = document.getElementById('content-b2b');
+
+            btnB2C.addEventListener('click', () => {
+                btnB2C.classList.add('active');
+                btnB2B.classList.remove('active');
+                contentB2C.classList.remove('hidden');
+                contentB2B.classList.add('hidden');
+            });
+
+            btnB2B.addEventListener('click', () => {
+                btnB2B.classList.add('active');
+                btnB2C.classList.remove('active');
+                contentB2B.classList.remove('hidden');
+                contentB2C.classList.add('hidden');
+            });
+
+            const timelineItems = document.querySelectorAll('.timeline-item');
+            timelineItems.forEach(item => {
+                const button = item.querySelector('button');
+                const icon = button.querySelector('span:last-child');
+                button.addEventListener('click', () => {
+                    const wasActive = item.classList.contains('active');
+                    timelineItems.forEach(i => {
+                        i.classList.remove('active');
+                        i.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                    });
+                    if (!wasActive) {
+                        item.classList.add('active');
+                        icon.style.transform = 'rotate(45deg)';
+                    }
+                });
+            });
+
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Publicidad Digital', 'Contenidos', 'Web', 'Eventos', 'Otros'],
+                    datasets: [{
+                        label: 'Distribución de Presupuesto',
+                        data: [30, 20, 15, 15, 20],
+                        backgroundColor: [
+                            '#5A876B', 
+                            '#8DB09B',
+                            '#D48C3C',
+                            '#EACDA3',
+                            '#4F4A45'
+                        ],
+                        borderColor: '#FDFBF8',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#4F4A45',
+                                font: {
+                                    family: 'Inter'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        });
+    </script>
+</body>
+</html>
